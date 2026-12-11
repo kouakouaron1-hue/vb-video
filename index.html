@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VB Vidéo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #111; color: #fff; text-align: center; }
+    header { padding: 16px; background: #6c2bd9; }
+    h1 { margin: 0; font-size: 22px; }
+    main { padding: 16px; }
+    video { width: 100%; max-width: 480px; border-radius: 12px; background: #000; }
+    button, label.btn { display: inline-block; margin: 8px 4px; padding: 12px 18px; border: 0; border-radius: 10px; background: #6c2bd9; color: #fff; font-size: 16px; }
+    input[type=file] { display: none; }
+    #lang { position: absolute; top: 12px; right: 12px; }
+    #msg { color: #aaa; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VB Vidéo</h1>
+    <button id="lang" onclick="toggleLang()">EN</button>
+  </header>
+  <main>
+    <p id="intro"></p>
+    <label class="btn" for="file" id="importBtn"></label>
+    <input type="file" id="file" accept="video/*">
+    <br>
+    <video id="player" controls playsinline></video>
+    <p id="msg"></p>
+  </main>
+
+  <script>
+    const texts = {
+      fr: { intro: "Créez vos vidéos facilement.", importBtn: "Importer une vidéo", loaded: "Vidéo chargée.", lang: "EN" },
+      en: { intro: "Create your videos easily.", importBtn: "Import a video", loaded: "Video loaded.", lang: "FR" }
+    };
+    let lang = "fr";
+
+    function render() {
+      const t = texts[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("intro").textContent = t.intro;
+      document.getElementById("importBtn").textContent = t.importBtn;
+      document.getElementById("lang").textContent = t.lang;
+    }
+
+    function toggleLang() {
+      lang = lang === "fr" ? "en" : "fr";
+      render();
+    }
+
+    document.getElementById("file").addEventListener("change", function (e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById("player").src = URL.createObjectURL(f);
+      document.getElementById("msg").textContent = texts[lang].loaded;
+    });
+
+    render();
+  </script>
+</body>
+</html>
