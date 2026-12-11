@@ -6,14 +6,18 @@
   <title>VB Vidéo</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 0; background: #111; color: #fff; text-align: center; }
-    header { padding: 16px; background: #6c2bd9; }
+    header { padding: 16px; background: #6c2bd9; position: relative; }
     h1 { margin: 0; font-size: 22px; }
-    main { padding: 16px; }
-    video { width: 100%; max-width: 480px; border-radius: 12px; background: #000; }
+    main { padding: 16px; max-width: 520px; margin: auto; }
+    video { width: 100%; border-radius: 12px; background: #000; margin-top: 12px; }
+    textarea, select { width: 100%; box-sizing: border-box; padding: 12px; margin: 6px 0; border-radius: 10px; border: 0; font-size: 16px; background: #222; color: #fff; }
+    textarea { height: 110px; }
     button, label.btn { display: inline-block; margin: 8px 4px; padding: 12px 18px; border: 0; border-radius: 10px; background: #6c2bd9; color: #fff; font-size: 16px; }
     input[type=file] { display: none; }
-    #lang { position: absolute; top: 12px; right: 12px; }
-    #msg { color: #aaa; font-size: 14px; }
+    #lang { position: absolute; top: 12px; right: 12px; margin: 0; padding: 8px 12px; }
+    #msg { color: #aaa; font-size: 14px; min-height: 20px; }
+    h2 { font-size: 18px; margin: 20px 0 4px; }
+    hr { border: 0; border-top: 1px solid #333; margin: 20px 0; }
   </style>
 </head>
 <body>
@@ -22,39 +26,108 @@
     <button id="lang" onclick="toggleLang()">EN</button>
   </header>
   <main>
-    <p id="intro"></p>
+    <h2 id="aiTitle"></h2>
+    <textarea id="prompt"></textarea>
+    <select id="duration">
+      <option value="5">5 s</option>
+      <option value="10">10 s</option>
+    </select>
+    <select id="style"></select>
+    <button id="generate" onclick="generate()"></button>
+    <p id="msg"></p>
+
+    <hr>
+
+    <h2 id="importTitle"></h2>
     <label class="btn" for="file" id="importBtn"></label>
     <input type="file" id="file" accept="video/*">
-    <br>
     <video id="player" controls playsinline></video>
-    <p id="msg"></p>
   </main>
 
   <script>
+    // Adresse du serveur IA (à remplir à l'étape 3)
+    const API_URL = "";
+
     const texts = {
-      fr: { intro: "Créez vos vidéos facilement.", importBtn: "Importer une vidéo", loaded: "Vidéo chargée.", lang: "EN" },
-      en: { intro: "Create your videos easily.", importBtn: "Import a video", loaded: "Video loaded.", lang: "FR" }
+      fr: {
+        aiTitle: "Créer une vidéo avec l'IA",
+        placeholder: "Décrivez votre vidéo : ex. un coucher de soleil sur Abidjan, style cinéma",
+        styles: ["Cinéma", "Dessin animé", "Réaliste", "Publicité"],
+        generate: "Générer la vidéo",
+        importTitle: "Ou importez votre vidéo",
+        importBtn: "Importer une vidéo",
+        loaded: "Vidéo chargée.",
+        empty: "Écrivez d'abord une description.",
+        notReady: "Test OK : l'IA sera branchée à l'étape suivante.",
+        loading: "Génération en cours...",
+        error: "Erreur, réessayez.",
+        lang: "EN"
+      },
+      en: {
+        aiTitle: "Create a video with AI",
+        placeholder: "Describe your video: e.g. a sunset over Abidjan, cinematic style",
+        styles: ["Cinematic", "Cartoon", "Realistic", "Advert"],
+        generate: "Generate video",
+        importTitle: "Or import your video",
+        importBtn: "Import a video",
+        loaded: "Video loaded.",
+        empty: "Please write a description first.",
+        notReady: "Test OK: AI will be connected in the next step.",
+        loading: "Generating...",
+        error: "Error, please try again.",
+        lang: "FR"
+      }
     };
     let lang = "fr";
+    const $ = id => document.getElementById(id);
 
     function render() {
       const t = texts[lang];
       document.documentElement.lang = lang;
-      document.getElementById("intro").textContent = t.intro;
-      document.getElementById("importBtn").textContent = t.importBtn;
-      document.getElementById("lang").textContent = t.lang;
+      $("aiTitle").textContent = t.aiTitle;
+      $("prompt").placeholder = t.placeholder;
+      $("generate").textContent = t.generate;
+      $("importTitle").textContent = t.importTitle;
+      $("importBtn").textContent = t.importBtn;
+      $("lang").textContent = t.lang;
+      const sel = $("style");
+      const current = sel.selectedIndex;
+      sel.innerHTML = "";
+      t.styles.forEach((s, i) => sel.add(new Option(s, i)));
+      sel.selectedIndex = current > 0 ? current : 0;
     }
 
-    function toggleLang() {
-      lang = lang === "fr" ? "en" : "fr";
-      render();
+    function toggleLang() { lang = lang === "fr" ? "en" : "fr"; render(); }
+
+    async function generate() {
+      const t = texts[lang];
+      const text = $("prompt").value.trim();
+      if (!text) { $("msg").textContent = t.empty; return; }
+      if (!API_URL) { $("msg").textContent = t.notReady; return; }
+      $("msg").textContent = t.loading;
+      try {
+        const r = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: text,
+            duration: $("duration").value,
+            style: $("style").selectedIndex
+          })
+        });
+        const data = await r.json();
+        if (data.videoUrl) {
+          $("player").src = data.videoUrl;
+          $("msg").textContent = "";
+        } else { $("msg").textContent = t.error; }
+      } catch (e) { $("msg").textContent = t.error; }
     }
 
-    document.getElementById("file").addEventListener("change", function (e) {
+    $("file").addEventListener("change", function (e) {
       const f = e.target.files[0];
       if (!f) return;
-      document.getElementById("player").src = URL.createObjectURL(f);
-      document.getElementById("msg").textContent = texts[lang].loaded;
+      $("player").src = URL.createObjectURL(f);
+      $("msg").textContent = texts[lang].loaded;
     });
 
     render();
